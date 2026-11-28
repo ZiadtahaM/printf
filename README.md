@@ -1,6 +1,6 @@
 # _printf: Custom C Formatted Output Implementation
 
-A custom, robust implementation of the standard C library `printf` function, engineered in C according to Betty coding standards, utilizing variadic argument handling and direct UNIX write system calls.
+A custom implementation of the standard C library `printf` function, engineered in C according to Betty coding standards, utilizing variadic argument handling and direct UNIX write system calls.
 
 ```mermaid
 graph TD
