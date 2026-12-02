@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>printf</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>printf</h1>
+<p class="desc">Custom C implementation of printf with variadic arguments, Betty style (ALX)</p>
+
+<article><h1>_printf: Custom C Formatted Output Implementation</h1>
+<p>A custom implementation of the standard C library <code class="notranslate">printf</code> function, engineered in C according to Betty coding standards, utilizing variadic argument handling and direct UNIX write system calls.</p>
+<div class="highlight highlight-source-mermaid"><pre class="notranslate"><span class="pl-k">graph</span> <span class="pl-c1">TD</span>
+    <span class="pl-ent">Call</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>_printf(format, ...)<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Parser</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Format String Scanner<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Parser</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">Literal Character</span><span class="pl-k">|</span> <span class="pl-ent">Buffer</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>1024-Byte Local Buffer<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Parser</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">Format Specifier '%'</span><span class="pl-k">|</span> <span class="pl-ent">SpecifierHandler</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Specifier Dispatch Table<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">SpecifierHandler</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">'%c'</span><span class="pl-k">|</span> <span class="pl-ent">CharHandler</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Character Converter<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">SpecifierHandler</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">'%s'</span><span class="pl-k">|</span> <span class="pl-ent">StringHandler</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>String Extractor<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">SpecifierHandler</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">'%d' / '%i'</span><span class="pl-k">|</span> <span class="pl-ent">IntHandler</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Signed Integer Converter<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">SpecifierHandler</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">'%b'</span><span class="pl-k">|</span> <span class="pl-ent">BinHandler</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Unsigned Binary Converter<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">CharHandler</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Buffer</span>
+    <span class="pl-ent">StringHandler</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Buffer</span>
+    <span class="pl-ent">IntHandler</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Buffer</span>
+    <span class="pl-ent">BinHandler</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Buffer</span>
+    <span class="pl-ent">Buffer</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">Buffer Full / Flush</span><span class="pl-k">|</span> <span class="pl-ent">Syscall</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>write(1, buffer, len)<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span></pre></div>
+<h2>Architecture &amp; Implementation Details</h2>
+<p>The <code class="notranslate">_printf</code> function scans the input format string sequentially and processes variadic arguments via the <code class="notranslate">&lt;stdarg.h&gt;</code> macros (<code class="notranslate">va_start</code>, <code class="notranslate">va_arg</code>, <code class="notranslate">va_end</code>).</p>
+<h3>Format Specifiers Supported</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th align="center">Specifier</th>
+<th align="left">Argument Type</th>
+<th align="left">Output Representation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="center"><code class="notranslate">%c</code></td>
+<td align="left"><code class="notranslate">int</code> (promoted from <code class="notranslate">char</code>)</td>
+<td align="left">Single character</td>
+</tr>
+<tr>
+<td align="center"><code class="notranslate">%s</code></td>
+<td align="left"><code class="notranslate">char *</code></td>
+<td align="left">Null-terminated string (with <code class="notranslate">(null)</code> fallback)</td>
+</tr>
+<tr>
+<td align="center"><code class="notranslate">%d</code></td>
+<td align="left"><code class="notranslate">int</code></td>
+<td align="left">Base 10 signed integer</td>
+</tr>
+<tr>
+<td align="center"><code class="notranslate">%i</code></td>
+<td align="left"><code class="notranslate">int</code></td>
+<td align="left">Base 10 signed integer</td>
+</tr>
+<tr>
+<td align="center"><code class="notranslate">%b</code></td>
+<td align="left"><code class="notranslate">unsigned int</code></td>
+<td align="left">Custom binary representation</td>
+</tr>
+<tr>
+<td align="center"><code class="notranslate">%%</code></td>
+<td align="left">None</td>
+<td align="left">Escaped literal percent sign</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h3>Memory and Buffer Management</h3>
+<p>To optimize performance and eliminate excessive context switching between user mode and kernel mode, formatted bytes are accumulated in a local write buffer and flushed via <code class="notranslate">write(1, ...)</code> upon buffer capacity or string termination.</p>
+<h2>Compilation</h2>
+<p>Compile using <code class="notranslate">gcc</code> with strict compilation flags:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">gcc -Wall -Werror -Wextra -pedantic -std=gnu89 <span class="pl-k">*</span>.c -o printf_test</pre></div></article>
+<footer><a href="https://github.com/ZiadtahaM/printf">View on GitHub</a></footer>
+</main></body></html>
